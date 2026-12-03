@@ -1880,6 +1880,8 @@ func TestSplitXBOOTLDRLayout(t *testing.T) {
 
 	t.Run("sbctl_tracks_xbootldr_kernel_and_ignores_split_fallback", func(t *testing.T) {
 		h, esp, boot := newSplitHarness(t)
+		// Remove EFI/Microsoft so this test exercises the split-layout guard independently.
+		_ = os.RemoveAll(filepath.Join(esp, "EFI", "Microsoft"))
 		bootKernel := filepath.Join(boot, "omarchy-01234567", "live", "vmlinuz")
 		espLoader := filepath.Join(esp, "EFI", "systemd", "systemd-bootx64.efi")
 		espFallback := filepath.Join(esp, "EFI", "BOOT", "BOOTX64.EFI")

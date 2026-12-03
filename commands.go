@@ -544,11 +544,12 @@ func cmdStatus(c *Config) error {
 	// 12. ESP/XBOOTLDR kernel + Type 1 entry & initramfs
 	ns, nsErr := readNamespace(c)
 	storedVmlinuz := storedPreferredVmlinuz(c)
-	if partErr != nil {
+	switch {
+	case partErr != nil:
 		check(false, "ESP kernel", partErr.Error())
-	} else if nsErr != nil || storedVmlinuz == "" {
+	case nsErr != nil || storedVmlinuz == "":
 		check(false, "ESP kernel", "no stored preferred boot image")
-	} else {
+	default:
 		liveID := filepath.Base(filepath.Dir(storedVmlinuz))
 		bootImgDir := filepath.Join(boot, "omarchy-"+ns, liveID)
 		bootKernel := filepath.Join(bootImgDir, "vmlinuz")
