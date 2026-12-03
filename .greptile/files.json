@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "description": "Repository principles (stdlib-only, fail-closed firmware/signature checks, flat Go) and required local verification commands."
+    },
+    {
+      "path": "README.md",
+      "description": "Supported architectures, system requirements (systemd-boot, TPM 2.0, IOMMU, sbctl, sbverify, omarchy-boot-sync), and build/test commands."
+    },
+    {
+      "path": "SECURITY.md",
+      "description": "Trust model: pinned Root CA verification, Setup Mode vs User Mode ordering, efivar backups, /etc/initcpio/post/sbctl preservation, TCG PCR 7 semantics, and reproducible signed releases."
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "strictness": 2,
+  "commentTypes": [
+    "logic",
+    "syntax"
+  ],
+  "effort": "auto",
+  "autoReview": [
+    "open",
+    "push",
+    "rebase"
+  ],
+  "statusCheck": true,
+  "fixWithAI": true,
+  "summarySection": {
+    "included": true,
+    "collapsible": false,
+    "defaultOpen": true
+  },
+  "issuesTableSection": {
+    "included": true,
+    "collapsible": false,
+    "defaultOpen": true
+  },
+  "confidenceScoreSection": {
+    "included": true,
+    "collapsible": false,
+    "defaultOpen": true
+  },
+  "sequenceDiagramSection": {
+    "included": true,
+    "collapsible": true,
+    "defaultOpen": false
+  },
+  "context": {
+    "repos": [
+      "omacom/omarchy",
+      "omacom/omarchy-pkgs",
+      "omacom/omarchy-iso"
+    ]
+  },
+  "instructions": "omarchy-boot-secure manages opt-in UEFI Secure Boot setup, teardown, and posture verification for Omarchy on x86_64 and aarch64. Every machine that opts into Secure Boot trusts this binary to verify EFI signatures, enroll UEFI keys, back up efivars, and keep the machine bootable. Focus on real logic, security, boot-safety, UEFI parsing, cross-arch parity, and workflow-hardening defects. For every finding, state the concrete input, firmware state, or partition layout that triggers it. Do not invent speculative edge cases that existing guards already reject, and do not repeat checks already enforced by CI (golangci-lint, govulncheck, actionlint, zizmor, go test -race) unless the PR modifies those checks.",
+  "rules": [
+    {
+      "id": "stdlib-only",
+      "rule": "go.mod must remain standard-library only with zero external runtime dependencies. CI tool dependencies belong only in tools/go.mod.",
+      "scope": [
+        "go.mod",
+        "go.sum",
+        "tools/go.mod",
+        "tools/go.sum"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "fail-closed-ca-and-enrollment",
+      "rule": "Never weaken the pinned Omarchy Secure Boot Root CA SHA-256 verification on both DER and PEM files (outside the explicit OMARCHY_BOOT_CA_SHA256 lab override). Never accept EFI binaries with extra or foreign signatures, never skip TPM 2.0 SHA-256 bank or IOMMU preflight checks or kexec posture verification in status/entry checks, refuse disable while firmware Secure Boot is enforced or an active pending-reboot marker exists unless --force is passed, and clear the pending-reboot marker on Setup Mode enrollment failure only if firmware is still in Setup Mode (SetupMode=1). In Setup Mode, publish and verify signed Type 1 entries before enrolling keys; in User Mode, append Omarchy's Root CA to db before touching active boot entries.",
+      "scope": [
+        "ca.go",
+        "commands.go",
+        "esl.go",
+        "preflight.go",
+        "sbctl.go"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "uefi-esl-and-efivar-safety",
+      "rule": "UEFI Signature List parsing (and ACPI IORT SMMU parsing) must bounds-check every header, length, signature size, and slice offset without panicking or unbounded allocation (keep FuzzParseESLCerts covering edge cases). Efivar backups must read PK, KEK, db, and dbx sequentially (skipping only missing variables), check write/sync/close errors, sync the backup directory, and write into a fresh 0700 directory without overwriting prior backups.",
+      "scope": [
+        "esl.go",
+        "sbctl.go",
+        "preflight.go",
+        "fuzz_test.go"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "sbctl-and-hook-preservation",
+      "rule": "Never silently overwrite or remove an existing /etc/initcpio/post/sbctl hook that lacks the managed marker. Keep sbctl file tracking (resolving OutputFile first, falling back to File, then the map key) and legacy path checks consistent across preflight, enable, status, and teardown.",
+      "scope": [
+        "sbctl.go",
+        "preflight.go",
+        "commands.go"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "boot-layout-and-arch-parity",
+      "rule": "ESP and XBOOTLDR discovery (OMARCHY_BOOT_ESP, OMARCHY_BOOT_XBOOTLDR only alongside OMARCHY_BOOT_ESP, omarchy-boot-partitions failing closed on error or malformed output, split ESP+XBOOTLDR layouts), Linux kernel cmdline parsing, and systemd-boot Type 1 entry parsing must match omacom/omarchy's bin/omarchy-boot-sync and handle both x86_64 and aarch64 (including raw vmlinuz vs vmlinuz.efi.signed and systemd-bootaa64.efi.signed).",
+      "scope": [
+        "commands.go",
+        "preflight.go",
+        "sbctl.go",
+        "main.go"
+      ],
+      "severity": "medium"
+    },
+    {
+      "id": "workflow-hardening",
+      "rule": "Workflows set explicit least-privilege permissions, use persist-credentials: false on actions/checkout when not pushing, never use pull_request_target, grant id-token: write only to jobs that exchange it, never interpolate untrusted ${{ }} expressions directly into run: scripts, and reference every external action by an exact version tag pinned in .github/workflows/actions.lock updated in the same commit.",
+      "scope": [
+        ".github/workflows/**"
+      ],
+      "severity": "high"
+    },
+    {
+      "id": "no-stored-credentials",
+      "rule": "No real credential, API token, private key, or secret may appear in code, workflows, tests, comments, or docs, and never name or link private repositories. The public Omarchy Secure Boot Root CA/fingerprint and clearly fake or ephemeral test fixtures (such as generated keys in main_test.go) are allowed.",
+      "severity": "high"
+    },
+    {
+      "id": "docs-match-code",
+      "rule": "Keep README.md, AGENTS.md, and SECURITY.md accurate when behavior, flags, PCR measurement semantics, or requirements change, and update .greptile/files.json when documentation files are added, moved, or removed.",
+      "severity": "medium"
+    }
+  ]
+}
