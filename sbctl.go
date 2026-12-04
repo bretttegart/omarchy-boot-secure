@@ -126,9 +126,17 @@ func enrollCA(c *Config, caDER []byte) (retErr error) {
 	if err != nil {
 		return fmt.Errorf("inspect firmware db: %w", err)
 	}
-	// Only skip enrollment when BOTH CA is in db AND firmware has left Setup Mode
+	// Only skip enrollment when BOTH CA is in db AND the platform key is in
 	// (protects against a partial prior run where db wrote before KEK/PK failed).
-	if enrolled && setupMode == 0 {
+	if enrolled && (setupMode == 0 || pkEnrolled(c)) {
+		// Keys that went in during this boot enforce at the next one. A run
+		// that failed the old Setup Mode readback removed the marker, so put
+		// it back before disable can pull the signed entries.
+		if setupMode == 1 {
+			if err := markPendingReboot(c); err != nil {
+				return err
+			}
+		}
 		c.outln("Omarchy Secure Boot Root CA is already enrolled in firmware db.")
 		return nil
 	}
@@ -220,9 +228,25 @@ func enrollCA(c *Config, caDER []byte) (retErr error) {
 		return fmt.Errorf("read back UEFI SetupMode after enrollment: %w", err)
 	}
 	if postSetupMode != 0 {
-		return errors.New("firmware is still in Setup Mode after sbctl enroll-keys; PK enrollment did not complete")
+		if !pkEnrolled(c) {
+			return errors.New("firmware is still in Setup Mode after sbctl enroll-keys; PK enrollment did not complete")
+		}
+		c.outln("Keys are enrolled. This firmware leaves Setup Mode at the next boot.")
 	}
 	return nil
+}
+
+// pkEnrolled reports whether firmware holds a platform key certificate. Some
+// firmware (HP, ASUS/AMI) keeps reporting SetupMode=1 until the next boot after
+// the PK is written, so the PK variable is the proof that enrollment completed.
+// Anything unreadable or unparsable counts as not enrolled.
+func pkEnrolled(c *Config) bool {
+	raw, err := readSystemFile(filepath.Join(c.EFIVarsDir, "PK-"+efiGlobalGUID))
+	if err != nil {
+		return false
+	}
+	certs, err := parseESLCerts(raw)
+	return err == nil && len(certs) > 0
 }
 
 type sbctlRuntimeConfig struct {
