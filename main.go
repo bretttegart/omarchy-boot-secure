@@ -116,9 +116,9 @@ func defaultArch() string {
 
 func efiArchSuffix(arch string) (string, bool) {
 	switch arch {
-	case "x86_64", "amd64":
+	case "x86_64":
 		return "x64", true
-	case "aarch64", "arm64":
+	case "aarch64":
 		return "aa64", true
 	default:
 		return "", false

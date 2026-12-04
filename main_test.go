@@ -1671,9 +1671,7 @@ func TestAArch64Support(t *testing.T) {
 			want string
 		}{
 			{"x86_64", "/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed"},
-			{"amd64", "/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed"},
 			{"aarch64", "/usr/lib/systemd/boot/efi/systemd-bootaa64.efi.signed"},
-			{"arm64", "/usr/lib/systemd/boot/efi/systemd-bootaa64.efi.signed"},
 		} {
 			if got := defaultSignedLoader(tc.arch); got != tc.want {
 				t.Fatalf("defaultSignedLoader(%q) = %q, want %q", tc.arch, got, tc.want)
@@ -1681,12 +1679,10 @@ func TestAArch64Support(t *testing.T) {
 		}
 	})
 
-	t.Run("preflight_passes_for_aarch64_and_arm64", func(t *testing.T) {
-		for _, arch := range []string{"aarch64", "arm64"} {
-			h := newAArch64Harness(t, arch)
-			if rc := run([]string{"--check"}, h.cfg); rc != 0 {
-				t.Fatalf("--check failed for %s: %s", arch, h.stderr.String())
-			}
+	t.Run("preflight_passes_for_aarch64", func(t *testing.T) {
+		h := newAArch64Harness(t, "aarch64")
+		if rc := run([]string{"--check"}, h.cfg); rc != 0 {
+			t.Fatalf("--check failed for aarch64: %s", h.stderr.String())
 		}
 	})
 
