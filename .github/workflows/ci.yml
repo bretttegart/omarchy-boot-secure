@@ -61,9 +61,7 @@ jobs:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
       - name: Unreachable functions (deadcode)
         run: |
-          dead_amd64=$(GOOS=linux GOARCH=amd64 go tool -modfile=tools/go.mod deadcode ./...)
-          dead_arm64=$(GOOS=linux GOARCH=arm64 go tool -modfile=tools/go.mod deadcode ./...)
-          dead=$(comm -12 <(printf "%s\n" "$dead_amd64" | sort) <(printf "%s\n" "$dead_arm64" | sort) | sed "/^$/d")
+          dead=$(go tool -modfile=tools/go.mod deadcode ./...)
           if [ -n "$dead" ]; then
             printf "%s\n" "$dead"
             exit 1

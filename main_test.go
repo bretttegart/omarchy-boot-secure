@@ -167,7 +167,7 @@ func newTestHarness(t *testing.T) *testHarness {
 		ProcKexec:        filepath.Join(root, "proc", "kexec_load_disabled"),
 		ProcTainted:      filepath.Join(root, "proc", "tainted"),
 		ProcBootID:       filepath.Join(root, "proc", "boot_id"),
-		Arch:             "x86_64",
+		Arch:             ArchX86_64,
 		CADER:            filepath.Join(root, "ca", "omarchy-secure-boot-ca.der"),
 		CAPEM:            filepath.Join(root, "ca", "omarchy-secure-boot-ca.pem"),
 		ExpectedCASHA256: ca.sha256,
