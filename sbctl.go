@@ -365,7 +365,7 @@ func sbctlTrackedOmarchyPaths(c *Config) ([]string, error) {
 			return fallbackOurs, nil
 		}
 		base := filepath.Base(p)
-		isKernel := base == "vmlinuz" || (c.Arch == "aarch64" && base == "vmlinuz.efi.signed")
+		isKernel := base == "vmlinuz" || (c.Arch == ArchAArch64 && base == "vmlinuz.efi.signed")
 		if isKernel {
 			parent := filepath.Dir(p)
 			if filepath.Dir(parent) == imagesDir {

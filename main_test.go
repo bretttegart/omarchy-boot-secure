@@ -1653,7 +1653,7 @@ func TestKexecCmdlineSlashFormPasses(t *testing.T) {
 }
 
 func TestAArch64Support(t *testing.T) {
-	newAArch64Harness := func(t *testing.T, arch string) *testHarness {
+	newAArch64Harness := func(t *testing.T, arch Arch) *testHarness {
 		t.Helper()
 		h := newTestHarness(t)
 		h.cfg.Arch = arch
@@ -1667,11 +1667,11 @@ func TestAArch64Support(t *testing.T) {
 
 	t.Run("default_signed_loader_paths", func(t *testing.T) {
 		for _, tc := range []struct {
-			arch string
+			arch Arch
 			want string
 		}{
-			{"x86_64", "/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed"},
-			{"aarch64", "/usr/lib/systemd/boot/efi/systemd-bootaa64.efi.signed"},
+			{ArchX86_64, "/usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed"},
+			{ArchAArch64, "/usr/lib/systemd/boot/efi/systemd-bootaa64.efi.signed"},
 		} {
 			if got := defaultSignedLoader(tc.arch); got != tc.want {
 				t.Fatalf("defaultSignedLoader(%q) = %q, want %q", tc.arch, got, tc.want)
@@ -1680,7 +1680,7 @@ func TestAArch64Support(t *testing.T) {
 	})
 
 	t.Run("preflight_passes_for_aarch64", func(t *testing.T) {
-		h := newAArch64Harness(t, "aarch64")
+		h := newAArch64Harness(t, ArchAArch64)
 		if rc := run([]string{"--check"}, h.cfg); rc != 0 {
 			t.Fatalf("--check failed for aarch64: %s", h.stderr.String())
 		}
@@ -1704,7 +1704,7 @@ func TestAArch64Support(t *testing.T) {
 
 	t.Run("preflight_accepts_acpi_iort_with_smmu_node", func(t *testing.T) {
 		for _, smmuType := range []byte{iortNodeSMMUV12, iortNodeSMMUV3} {
-			h := newAArch64Harness(t, "aarch64")
+			h := newAArch64Harness(t, ArchAArch64)
 			_ = os.RemoveAll(filepath.Join(h.cfg.SysDir, "kernel", "iommu_groups"))
 			// ITS Group (0), PCI Root Complex (2), and SMMU (3 or 4).
 			writeFile(t, filepath.Join(h.cfg.SysDir, "firmware", "acpi", "tables", "IORT"), buildIORT(0, 2, smmuType), 0o644)
@@ -1740,7 +1740,7 @@ func TestAArch64Support(t *testing.T) {
 			{"node_offset_inside_header", badOff},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
-				h := newAArch64Harness(t, "aarch64")
+				h := newAArch64Harness(t, ArchAArch64)
 				_ = os.RemoveAll(filepath.Join(h.cfg.SysDir, "kernel", "iommu_groups"))
 				writeFile(t, filepath.Join(h.cfg.SysDir, "firmware", "acpi", "tables", "IORT"), tc.raw, 0o644)
 				if rc := run([]string{"--check"}, h.cfg); rc == 0 {
@@ -1754,7 +1754,7 @@ func TestAArch64Support(t *testing.T) {
 	})
 
 	t.Run("status_all_14_pass_on_aarch64", func(t *testing.T) {
-		h := newAArch64Harness(t, "aarch64")
+		h := newAArch64Harness(t, ArchAArch64)
 		writeFile(t, filepath.Join(h.cfg.StoreDir, "state"), []byte("phase=active\nsecure_boot=enabled\n"), 0o644)
 		writeEFIVarByte(t, h.cfg.EFIVarsDir, "SecureBoot", 1)
 		writeEFIVarByte(t, h.cfg.EFIVarsDir, "SetupMode", 0)
@@ -1778,7 +1778,7 @@ func TestAArch64Support(t *testing.T) {
 	})
 
 	t.Run("status_fails_if_aa64_loader_missing_even_with_x64_loader", func(t *testing.T) {
-		h := newAArch64Harness(t, "aarch64")
+		h := newAArch64Harness(t, ArchAArch64)
 		writeFile(t, filepath.Join(h.cfg.StoreDir, "state"), []byte("phase=active\nsecure_boot=enabled\n"), 0o644)
 		writeEFIVarByte(t, h.cfg.EFIVarsDir, "SecureBoot", 1)
 		writeEFIVarByte(t, h.cfg.EFIVarsDir, "SetupMode", 0)
@@ -1794,7 +1794,7 @@ func TestAArch64Support(t *testing.T) {
 	})
 
 	t.Run("sbctl_untracks_aa64_loaders", func(t *testing.T) {
-		h := newAArch64Harness(t, "aarch64")
+		h := newAArch64Harness(t, ArchAArch64)
 		unsignedLoader := strings.TrimSuffix(h.cfg.SignedLoader, ".signed")
 		espLoaderMixed := filepath.Join(h.cfg.ESPDir, "efi", "systemd", "SYSTEMD-BOOTAA64.EFI")
 		espFallback := filepath.Join(h.cfg.ESPDir, "EFI", "BOOT", "BOOTAA64.EFI")
@@ -1823,7 +1823,7 @@ func TestAArch64Support(t *testing.T) {
 	})
 
 	t.Run("aarch64_prefers_vmlinuz_efi_signed_beside_raw_vmlinuz", func(t *testing.T) {
-		h := newAArch64Harness(t, "aarch64")
+		h := newAArch64Harness(t, ArchAArch64)
 		signedKernel := []byte("SIGNED-BY-OMARCHY-CA stubble aa64\n")
 		// Raw ARM64 Image stays unsigned at vmlinuz (Limine/UKI); signed stubble
 		// kernel sits beside it at vmlinuz.efi.signed.

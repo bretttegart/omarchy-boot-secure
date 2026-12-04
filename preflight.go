@@ -57,7 +57,7 @@ func checkEFISignature(c *Config, path string) (extraSig, verified bool, err err
 // aarch64, linux-omarchy-efi-signed ships vmlinuz.efi.signed beside
 // Limine's raw vmlinuz; on x86_64, vmlinuz itself is the signed PE binary.
 func signedKernelInDir(c *Config, dir string) string {
-	if c.Arch == "aarch64" {
+	if c.Arch == ArchAArch64 {
 		efiSigned := filepath.Join(dir, "vmlinuz.efi.signed")
 		if info, err := os.Stat(efiSigned); err == nil && !info.IsDir() && info.Size() > 0 {
 			return efiSigned
@@ -146,13 +146,13 @@ func hasIOMMUHW(c *Config) bool {
 		}
 	}
 	switch c.Arch {
-	case "x86_64":
+	case ArchX86_64:
 		for _, table := range []string{"DMAR", "IVRS"} {
 			if _, err := os.Stat(filepath.Join(c.SysDir, "firmware", "acpi", "tables", table)); err == nil {
 				return true
 			}
 		}
-	case "aarch64":
+	case ArchAArch64:
 		if raw, err := readSystemFile(filepath.Join(c.SysDir, "firmware", "acpi", "tables", "IORT")); err == nil && iortHasSMMU(raw) {
 			return true
 		}
@@ -381,7 +381,7 @@ func checkPreflight(c *Config) ([]byte, error) {
 		problems = append(problems, fmt.Sprintf("No stored boot image found in %s/current; run omarchy-boot-rebuild first.", c.StoreDir))
 	} else if caErr == nil && hasSBVerify {
 		extra, ok, sigErr := checkEFISignature(c, vmlinuz)
-		isAArch64Fallback := c.Arch == "aarch64" && filepath.Base(vmlinuz) == "vmlinuz"
+		isAArch64Fallback := c.Arch == ArchAArch64 && filepath.Base(vmlinuz) == "vmlinuz"
 		switch {
 		case sigErr != nil:
 			if isAArch64Fallback {
