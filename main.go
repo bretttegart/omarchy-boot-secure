@@ -40,7 +40,7 @@ type Config struct {
 	ProcKexec        string
 	ProcTainted      string
 	ProcBootID       string
-	Arch             string
+	Arch             Arch
 	CADER            string
 	CAPEM            string
 	ExpectedCASHA256 string
@@ -103,29 +103,37 @@ func (c *Config) espDir() string {
 	return esp
 }
 
-func defaultArch() string {
+// Arch identifies the target Linux architecture.
+type Arch string
+
+const (
+	ArchX86_64  Arch = "x86_64"
+	ArchAArch64 Arch = "aarch64"
+)
+
+func defaultArch() Arch {
 	switch runtime.GOARCH {
 	case "amd64":
-		return "x86_64"
+		return ArchX86_64
 	case "arm64":
-		return "aarch64"
+		return ArchAArch64
 	default:
-		return runtime.GOARCH
+		return Arch(runtime.GOARCH)
 	}
 }
 
-func efiArchSuffix(arch string) (string, bool) {
+func efiArchSuffix(arch Arch) (string, bool) {
 	switch arch {
-	case "x86_64", "amd64":
+	case ArchX86_64:
 		return "x64", true
-	case "aarch64", "arm64":
+	case ArchAArch64:
 		return "aa64", true
 	default:
 		return "", false
 	}
 }
 
-func defaultSignedLoader(arch string) string {
+func defaultSignedLoader(arch Arch) string {
 	suffix, ok := efiArchSuffix(arch)
 	if !ok {
 		suffix = "x64"
